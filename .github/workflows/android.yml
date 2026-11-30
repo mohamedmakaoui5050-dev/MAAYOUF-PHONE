@@ -23,6 +23,8 @@ jobs:
       - uses: gradle/actions/setup-gradle@v4
         with:
           gradle-version: '8.9'
+      - name: Install image processing dependency
+        run: python3 -m pip install --user Pillow
       - name: Extract the storefront's original logo for the launcher icon
         run: |
           python3 - <<'PY'
