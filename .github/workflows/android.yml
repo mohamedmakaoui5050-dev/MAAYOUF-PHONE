@@ -1,4 +1,4 @@
-name: Build MAAYOUF PHONE APK
+name: Build and publish MAAYOUF PHONE APK
 on:
   workflow_dispatch:
   push:
@@ -9,25 +9,40 @@ on:
       - 'gradle.properties'
       - '.github/workflows/android.yml'
 permissions:
-  contents: read
+  contents: write
   actions: write
 jobs:
   build:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
-      - uses: actions/setup-java@v4
+      - uses: actions/checkout@v5
+      - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '17'
       - uses: gradle/actions/setup-gradle@v4
-        with:
-          gradle-version: '8.9'
-      - name: Build debug APK
+      - name: Build release APK
         run: gradle --no-daemon assembleDebug
-      - uses: actions/upload-artifact@v4
+      - name: Verify APK output
+        run: |
+          test -s app/build/outputs/apk/debug/app-debug.apk
+          ls -lh app/build/outputs/apk/debug/app-debug.apk
+          sha256sum app/build/outputs/apk/debug/app-debug.apk
+      - name: Upload APK artifact
+        uses: actions/upload-artifact@v4
         with:
-          name: MAAYOUF-PHONE-debug-apk
+          name: MAAYOUF-PHONE-APK
           path: app/build/outputs/apk/debug/app-debug.apk
           if-no-files-found: error
           retention-days: 30
+      - name: Publish APK as a GitHub Release asset
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: maayouf-phone-v1.0.0
+          name: MAAYOUF PHONE v1.0.0
+          target_commitish: ${{ github.sha }}
+          files: app/build/outputs/apk/debug/app-debug.apk
+          fail_on_unmatched_files: true
+          draft: false
+          prerelease: false
+          make_latest: true
